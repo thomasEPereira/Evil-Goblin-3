@@ -22,20 +22,21 @@ const _t = { x: 0, y: 0 };
 const _c = { x: 0, y: 0 };
 
 function nextDashCd(){
-  const mult = wave === 1 ? 1.6 : 1;                    // wave 1 is a bit gentler
+  // wave 1 is gentler; later waves lunge more and more often (down to 45% of the base cooldown)
+  const mult = wave === 1 ? 1.6 : Math.max(0.45, 1.05 - 0.04 * dWave());
   return (DASH_MIN + Math.random() * (DASH_MAX - DASH_MIN)) * mult;
 }
 
 function squadCenter(lead, out){
-  out.x = clamp(player.x + clamp(player.vx * lead, -120, 120), 0, canvas.width);
-  out.y = clamp(player.y + clamp(player.vy * lead, -120, 120), 0, canvas.height);
+  out.x = clamp(player.x + clamp(player.vx * lead, -120, 120), 0, view.width);
+  out.y = clamp(player.y + clamp(player.vy * lead, -120, 120), 0, view.height);
 }
 
 function slotTarget(g, out){
   squadCenter(14, _c);
   const R = squad.ringR + g.slotRing * 60;
-  out.x = clamp(_c.x + Math.cos(g.slotAngle) * R, 20, canvas.width - 20);
-  out.y = clamp(_c.y + Math.sin(g.slotAngle) * R, 20, canvas.height - 20);
+  out.x = clamp(_c.x + Math.cos(g.slotAngle) * R, 20, view.width - 20);
+  out.y = clamp(_c.y + Math.sin(g.slotAngle) * R, 20, view.height - 20);
 }
 
 /* Spread flankers evenly around the player; extra rings when there are lots of them */
@@ -69,7 +70,7 @@ function updateSquad(){
 
   const flankers = [];
   for(const g of goblins){
-    if(!g.boss && g.role !== "hunter") flankers.push(g);
+    if(!g.boss && g.role === "flanker") flankers.push(g);
   }
 
   if(flankers.length !== squad.lastCount || squad.timer % 20 === 0){
@@ -94,13 +95,13 @@ function moveSquadGoblin(g){
     g.y += (Math.random() - 0.5) * 3;
 
     if(--g.windLeft <= 0){                       // lock on and go
-      const lx = clamp(player.x + player.vx * 8, 0, canvas.width);
-      const ly = clamp(player.y + player.vy * 8, 0, canvas.height);
+      const lx = clamp(player.x + player.vx * 8, 0, view.width);
+      const ly = clamp(player.y + player.vy * 8, 0, view.height);
       const dx = lx - g.x, dy = ly - g.y;
       const d = Math.hypot(dx, dy) || 1;
       g.ux = dx / d;
       g.uy = dy / d;
-      g.strikeSpeed = Math.max(5, g.speed * 2.2);
+      g.strikeSpeed = Math.max(5, g.speed * 2.4);
       g.strikeLeft = Math.ceil((d + 90) / g.strikeSpeed);
       g.dashState = "dash";
     }
@@ -115,7 +116,7 @@ function moveSquadGoblin(g){
 
     if(--g.strikeLeft <= 0){
       g.dashState = "idle";
-      g.dashCd = nextDashCd();
+      g.dashCd = nextDashCd() * (g.elite ? 0.6 : 1);
     }
     return;
   }
@@ -124,7 +125,7 @@ function moveSquadGoblin(g){
   if(g.dashCd > 0){
     g.dashCd--;
   }else if(
-    g.x > 0 && g.x < canvas.width && g.y > 0 && g.y < canvas.height &&
+    g.x > 0 && g.x < view.width && g.y > 0 && g.y < view.height &&
     Math.hypot(player.x - g.x, player.y - g.y) < DASH_RANGE
   ){
     g.dashState = "wind";

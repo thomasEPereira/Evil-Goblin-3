@@ -13,11 +13,12 @@
    7  Final Form    + passive spiral shots, 12 orbs, 6 rays, 5-dash charges, fastest everything
 
    Emperor^2: every Emperor kill doubles the next one's power:
-     HP x2^k, damage +25% per doubling, shorter cooldowns, tougher escorts, bigger reward.
+     HP x2^k, damage +40% per doubling (all of it: attacks, orbs, shards, dashes, contact),
+     shorter cooldowns, tougher escorts, bigger reward.
 */
 
 const EMP_PHASES = 7;
-const EMP_BASE_HP = 15000;                                   // phase 1 bar (grows 20% per phase)
+/* phase 1 bar = 18 goblins' worth of HP at the current wave (grows 15% per phase) */
 const EMP_NAMES    = ["", "", "", "ASCENDED", "WARLORD", "TEMPEST", "THE VOID", "FINAL FORM"];
 const EMP_SPEED    = [0, 1.3, 1.7, 2.2, 2.5, 2.8, 3.0, 3.4];
 const EMP_ORBS     = [0, 3, 5, 8, 8, 10, 10, 12];
@@ -28,12 +29,16 @@ const EMP_EYES     = ["", "#ffd700", "#ff9a00", "#1a1a1a", "#ffe27a", "#99ccff",
 const EMP_BAR      = ["", "#9b30ff", "#e0203a", "#ffe27a", "#2fb4d6", "#4a5cff", "#c020ff", "#ff7a00"];
 
 function empPhaseHp(level, phase){
-  return Math.round(EMP_BASE_HP * (1 + 0.2 * (phase - 1)) * Math.pow(2, level));
+  return Math.round(goblinHp(wave) * 18 * (1 + 0.15 * (phase - 1)) * Math.pow(2, level));
 }
 
-/* Boss damage: +25% per challenge doubling, +8% per phase */
+/* Boss damage: scales with the wave, +30% per challenge doubling, +6% per phase */
+const EMP_LEVEL_DMG = 0.3;
+function empMult(g){
+  return enemyDmgScale(wave) * (1 + EMP_LEVEL_DMG * g.level) * (1 + 0.06 * (g.phase - 1));
+}
 function empDmg(g, base){
-  return Math.round(base * (1 + 0.25 * g.level) * (1 + 0.08 * (g.phase - 1)));
+  return Math.round(base * empMult(g));
 }
 
 function spawnEmperor(){
@@ -42,7 +47,7 @@ function spawnEmperor(){
   const maxHp = empPhaseHp(level, 1);
 
   goblins.push({
-    x: canvas.width / 2,
+    x: view.width / 2,
     y: -150,
     hp: maxHp,
     maxHp,
@@ -51,7 +56,8 @@ function spawnEmperor(){
     boss: true,
     kind: "emperor",
     title: level > 0 ? "GOBLIN EMPEROR \u00D7" + power : "THE GOBLIN EMPEROR",
-    reward: 1500 * power,
+    reward: Math.round((600 + 40 * wave) * Math.pow(1.6, level)),
+    biteCd: 0, flash: 0,
     level,
     phase: 1,
     attackTimer: 120,
@@ -73,6 +79,15 @@ function spawnEmperor(){
 }
 
 /* ---------- enemy projectiles ---------- */
+function fireArrow(x, y, angle, speed, dmg){
+  eBullets.push({
+    x, y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    r: 6, dmg, life: 200, arrow: true
+  });
+}
+
 function fireShard(x, y, angle, speed, dmg){
   if(eBullets.length > 500) return;
   eBullets.push({
@@ -97,7 +112,7 @@ function updateEBullets(){
     b.x += b.vx;
     b.y += b.vy;
 
-    if(--b.life <= 0 || b.x < -60 || b.x > canvas.width + 60 || b.y < -60 || b.y > canvas.height + 60){
+    if(--b.life <= 0 || b.x < -60 || b.x > view.width + 60 || b.y < -60 || b.y > view.height + 60){
       eBullets.splice(i, 1);
       continue;
     }
@@ -129,7 +144,7 @@ function emperorNextPhase(g){
     "<br><span style='font-size:30px'>" + (EMP_NAMES[g.phase] || "") + "</span>", 2500);
 
   emperorNova(g, 18 + g.phase * 4, 4 + g.phase * 0.2);
-  for(let i = 0; i < 8 + g.phase * 2 && goblins.length < 120; i++) spawnGoblin();
+  for(let i = 0; i < 4 + g.phase && goblins.length < 60; i++) spawnGoblin(undefined, undefined, rollType(dWave()));
   for(let i = 0; i < 8; i++){
     explode(g.x + (Math.random() - 0.5) * 160, g.y + (Math.random() - 0.5) * 160, "#ffd700");
   }
@@ -157,8 +172,8 @@ function emperorStarfall(g){
 
   for(let l = 0; l < lines; l++){
     const horiz = l % 2 === 0;
-    const len = horiz ? canvas.width : canvas.height;
-    const across = horiz ? canvas.height : canvas.width;
+    const len = horiz ? view.width : view.height;
+    const across = horiz ? view.height : view.width;
     const n = Math.ceil(len / sp) + 1;
     const gap = Math.floor(Math.random() * Math.max(1, n - 2));
 
@@ -175,12 +190,12 @@ function emperorStarfall(g){
 }
 
 function emperorLegion(g){
-  const count = Math.min(30, 10 + g.phase * 4);
-  for(let i = 0; i < count && goblins.length < 120; i++){
+  const count = Math.min(16, 5 + g.phase * 2);
+  for(let i = 0; i < count && goblins.length < 60; i++){
     const a = Math.random() * Math.PI * 2;
     const d = 130 + Math.random() * 100;
-    const x = clamp(g.x + Math.cos(a) * d, 30, canvas.width - 30);
-    const y = clamp(g.y + Math.sin(a) * d, 30, canvas.height - 30);
+    const x = clamp(g.x + Math.cos(a) * d, 30, view.width - 30);
+    const y = clamp(g.y + Math.sin(a) * d, 30, view.height - 30);
     spawnGoblin(x, y);
     explode(x, y, "#a020f0");
   }
@@ -275,8 +290,8 @@ function emperorRunAttack(g){
     g.moveLock = true;
     if(a.t <= 50){ a.tx = player.x; a.ty = player.y; }     // tracks you, then locks
     if(a.t === 75){
-      g.x = clamp(a.tx, 0, canvas.width);
-      g.y = clamp(a.ty, 0, canvas.height);
+      g.x = clamp(a.tx, 0, view.width);
+      g.y = clamp(a.ty, 0, view.height);
       if(Math.hypot(player.x - g.x, player.y - g.y) < 220) hurtPlayer(empDmg(g, 60));
       for(let i = 0; i < 4; i++){
         explode(g.x + (Math.random() - 0.5) * 200, g.y + (Math.random() - 0.5) * 200, "#ffd700");
@@ -314,8 +329,8 @@ function emperorRunAttack(g){
 
     const dx = g.x - player.x, dy = g.y - player.y;
     const d = Math.hypot(dx, dy) || 1;
-    player.x = clamp(player.x + dx / d * 2.4, 0, canvas.width);   // the pull (you can outrun it, or dash)
-    player.y = clamp(player.y + dy / d * 2.4, 0, canvas.height);
+    player.x = clamp(player.x + dx / d * 2.4, 0, view.width);   // the pull (you can outrun it, or dash)
+    player.y = clamp(player.y + dy / d * 2.4, 0, view.height);
 
     if(a.t >= a.dur){
       if(d < 260) hurtPlayer(empDmg(g, 55));
@@ -344,7 +359,7 @@ function updateEmperor(g){
   // phase 5+: constant meteor drizzle
   if(g.phase >= 5 && --g.drizzleT <= 0){
     g.drizzleT = g.phase >= 7 ? 18 : 28;
-    spawnMeteor(Math.random() * canvas.width, Math.random() * canvas.height, 70, empDmg(g, 45));
+    spawnMeteor(Math.random() * view.width, Math.random() * view.height, 70, empDmg(g, 45));
   }
 
   // phase 7: a slow passive spiral on top of everything else

@@ -1,13 +1,13 @@
 "use strict";
 /* ===== Controls =====
    Left click  = sword (hold to keep swinging)
-   Right click = shoot
+   Right click = shoot (hold to keep firing)
    Space       = dash
    WASD        = move,  B = shop,  P = pause
 */
 
 const keys = {};
-const mouse = { x: canvas.width / 2, y: canvas.height / 2, left: false };
+const mouse = { x: view.width / 2, y: view.height / 2, left: false, right: false };
 
 addEventListener("mousemove", e => {
   mouse.x = e.clientX;
@@ -15,19 +15,31 @@ addEventListener("mousemove", e => {
 });
 
 addEventListener("mousedown", e => {
-  if(e.button === 0) mouse.left = true;                       // sword is polled in updatePlayer()
-  if(e.button === 2 && !gameOver && !paused && !shopOpen) shoot();
+  if(shopOpen){                                               // click a shop row to buy it
+    if(e.button === 0) shopClick(e.clientX, e.clientY);
+    return;
+  }
+  if(e.button === 0) mouse.left = true;                       // sword + gun are polled in updatePlayer()
+  if(e.button === 2) mouse.right = true;
 });
 
 addEventListener("mouseup", e => {
   if(e.button === 0) mouse.left = false;
+  if(e.button === 2) mouse.right = false;
 });
+
+addEventListener("wheel", e => {
+  if(!shopOpen) return;
+  selected = clamp(selected + (e.deltaY > 0 ? 1 : -1), 0, shopItems.length - 1);
+  clampShopScroll();
+}, { passive: true });
 
 addEventListener("contextmenu", e => e.preventDefault());     // no browser menu on right click
 
 addEventListener("blur", () => {
   for(const k in keys) keys[k] = false;
   mouse.left = false;
+  mouse.right = false;
 });
 
 addEventListener("keydown", e => {
@@ -41,15 +53,28 @@ addEventListener("keydown", e => {
     return;
   }
 
-  if(k === "p" && !shopOpen){
+  if(k === "p" && !shopOpen && !statsOpen){
     paused = !paused;
+  }
+
+  if(k === "tab" || k === "i"){            // stats menu
+    e.preventDefault();
+    shopOpen = false;
+    statsOpen = !statsOpen;
+    paused = statsOpen;
+  }
+  if(k === "escape" && statsOpen){
+    statsOpen = false;
+    paused = false;
   }
 
   if(k === "g" && !e.repeat && !shopOpen && !paused) tryStartChallenge();
 
   if(k === "b"){
+    statsOpen = false;
     shopOpen = !shopOpen;
     paused = shopOpen;
+    mouse.left = mouse.right = false;
     if(shopOpen) clampShopScroll();
   }
 
@@ -64,6 +89,7 @@ addEventListener("keyup", e => {
 });
 
 function shoot(){
+  player.gunTimer = player.gunCd;
   const base = Math.atan2(mouse.y - player.y, mouse.x - player.x);
   const n = player.multishot;
   const spread = 0.12;

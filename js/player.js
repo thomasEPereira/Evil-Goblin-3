@@ -3,18 +3,28 @@
 
 function swordDamage(){
   const s = player.sword;
-  return (SWORD_TIERS[s.tier].dmg + s.extraDmg) * s.dmgMult;
+  return Math.round(SWORD_TIERS[s.tier].dmg * (1 + 0.08 * s.sharpen));
 }
+const WHIRL_DMG = 0.7;      // Whirlwind hits everything around you, at 70% damage
+
 function swordRange(){
   const s = player.sword;
   return SWORD_TIERS[s.tier].range + s.extraRange;
 }
 
+/* Every source of damage goes through here. A hit gives HIT_IFRAMES of invulnerability,
+   so overlapping attacks (rays, orbs, a crowd of goblins) can't shred you every frame. */
 function hurtPlayer(amount){
-  if(player.invuln > 0) return;
-  player.hp -= amount * (1 - ARMOR_REDUCTION * player.armor);   // armor cuts ALL damage
-  // big hits give a short grace period so stacked attacks aren't instant death
-  if(amount >= 15) player.invuln = Math.max(player.invuln, 20);
+  if(player.invuln > 0 || amount <= 0) return false;
+  const dealt = Math.max(1, Math.round(amount * (1 - armorReduction(player.armor))));
+  player.hp -= dealt;
+  player.invuln = HIT_IFRAMES;
+  player.hurtFlash = 10;
+  player.regenWait = REGEN_DELAY;
+  shake = Math.min(14, shake + 3 + dealt * 0.15);
+  floatText(player.x, player.y - 24, "-" + dealt, "#ff5b5b", 16);
+  explode(player.x, player.y, "#ff5b5b");
+  return true;
 }
 
 /* ---------- Dash (Space) ---------- */
@@ -62,8 +72,8 @@ function trySwing(){
   s.arc = s.whirlwind ? Math.PI * 2 : SWORD_ARC;
 
   const range = swordRange();
-  const dmg = swordDamage();
-  let hits = 0;
+  const dmg = swordDamage() * (s.whirlwind ? WHIRL_DMG : 1);
+  let hits = 0, kills = 0;
 
   for(const g of goblins){
     const dx = g.x - player.x;
@@ -76,18 +86,23 @@ function trySwing(){
       if(Math.abs(angleDiff(Math.atan2(dy, dx), s.angle)) > s.arc / 2) continue;
     }
 
+    const wasAlive = g.hp > 0;
     damageGoblin(g, dmg);
     hits++;
+    if(wasAlive && g.hp <= 0 && !g.boss) kills++;
     explode(g.x, g.y, SWORD_TIERS[s.tier].color);
 
-    if(!g.boss && dist > 0){      // knockback
-      g.x += dx / dist * 40;
-      g.y += dy / dist * 40;
+    if(!g.boss && dist > 0){      // knockback (brutes barely budge)
+      const kb = g.type === "brute" ? 10 : 40;
+      g.x += dx / dist * kb;
+      g.y += dy / dist * kb;
     }
   }
 
-  if(hits > 0 && s.lifesteal > 0){
-    player.hp = Math.min(player.maxHp, player.hp + s.lifesteal * Math.min(hits, 5));
+  if(kills > 0 && s.lifesteal > 0){          // Vampiric Edge: heal per sword kill (max 4 per swing)
+    const heal = s.lifesteal * Math.min(kills, 4);
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    floatText(player.x, player.y - 30, "+" + r1(heal), "#5be37d", 13);
   }
   reapDead();
 }
@@ -98,6 +113,9 @@ function updatePlayer(){
 
   if(keys[" "]) tryDash();
   if(mouse.left) trySwing();
+  if(p.gunTimer > 0) p.gunTimer--;
+  if(mouse.right && p.gunTimer <= 0) shoot();
+  p.face = Math.atan2(mouse.y - p.y, mouse.x - p.x);
 
   const ox = p.x, oy = p.y;
 
@@ -118,8 +136,8 @@ function updatePlayer(){
     if(keys["d"]) p.x += p.speed;
   }
 
-  p.x = clamp(p.x, 0, canvas.width);
-  p.y = clamp(p.y, 0, canvas.height);
+  p.x = clamp(p.x, 0, view.width);
+  p.y = clamp(p.y, 0, view.height);
 
   p.vx = p.vx * 0.85 + (p.x - ox) * 0.15;
   p.vy = p.vy * 0.85 + (p.y - oy) * 0.15;
@@ -128,8 +146,10 @@ function updatePlayer(){
   if(s.cdTimer > 0) s.cdTimer--;
   if(s.swing > 0) s.swing--;
   if(p.invuln > 0) p.invuln--;
+  if(p.hurtFlash > 0) p.hurtFlash--;
+  if(p.regenWait > 0) p.regenWait--;
 
-  if(p.regen > 0 && p.hp < p.maxHp){
+  if(p.regen > 0 && p.hp < p.maxHp && p.regenWait <= 0){
     p.hp = Math.min(p.maxHp, p.hp + p.regen);
   }
 }
@@ -140,7 +160,7 @@ function updateBullets(){
     b.x += b.vx;
     b.y += b.vy;
 
-    if(b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height){
+    if(b.x < 0 || b.x > view.width || b.y < 0 || b.y > view.height){
       bullets.splice(i, 1);
       continue;
     }
@@ -165,8 +185,17 @@ function updateBullets(){
 function updateCoins(){
   for(let i = coins.length - 1; i >= 0; i--){
     const c = coins[i];
-    if(Math.hypot(player.x - c.x, player.y - c.y) < player.magnet){
-      player.gold += 10;
+    const d = Math.hypot(player.x - c.x, player.y - c.y);
+    // during the between-wave break, every coin flies to you so nothing is lost
+    if(waveBreak > 0 || d < player.magnet * 2.2){
+      const pull = waveBreak > 0 ? 14 : 7;
+      c.x += (player.x - c.x) / (d || 1) * Math.min(pull, d);
+      c.y += (player.y - c.y) / (d || 1) * Math.min(pull, d);
+    }
+    if(d < player.magnet || d < 20){
+      const v = Math.round((c.value || 5) * player.goldMult);
+      player.gold += v;
+      floatText(c.x, c.y - 10, "+" + v, "#ffd24a", 12);
       explode(c.x, c.y, "gold");
       coins.splice(i, 1);
     }
@@ -178,6 +207,14 @@ function updateParticles(){
     const p = particles[i];
     p.x += p.vx;
     p.y += p.vy;
+    p.vx *= 0.93;
+    p.vy *= 0.93;
     if(--p.life <= 0) particles.splice(i, 1);
   }
+  for(let i = floaters.length - 1; i >= 0; i--){
+    const f = floaters[i];
+    f.y -= 0.8;
+    if(--f.life <= 0) floaters.splice(i, 1);
+  }
+  if(shake > 0) shake = Math.max(0, shake * 0.88 - 0.05);
 }

@@ -7,41 +7,47 @@ function spawnMeteor(x, y, timer, dmg){
 
 function randomMeteors(count, timer, dmg){
   for(let i = 0; i < count; i++){
-    spawnMeteor(Math.random() * canvas.width, Math.random() * canvas.height, timer, dmg);
+    spawnMeteor(Math.random() * view.width, Math.random() * view.height, timer, dmg);
   }
 }
 
+/* King damage scales with the wave he shows up on (x1 at wave 5) */
+function kDmg(base){ return Math.round(base * enemyDmgScale(wave)); }
+
 function startPhase2(g){
   g.phase = 2;
-  g.speed *= 2;
+  g.speed *= 1.3;
 
   showMessage("GOBLIN KING<br>PHASE 2", 2000);
 
-  for(let i = 0; i < 40; i++) spawnGoblin();
-  randomMeteors(20, 90, 75);
+  for(let i = 0; i < 8; i++) spawnGoblin(undefined, undefined, rollType(wave));
+  randomMeteors(10, 120, kDmg(50));
 }
 
 function startPhase3(g){
   g.phase = 3;
-  g.hp = g.maxHp;               // full heal
+  g.hp = g.maxHp * 0.6;         // heals back up to 60%
   g.dashA = null;
   g.chainLeft = 0;
   g.chainTimer = 0;
-  g.dashCooldown = 90;
-  g.streamTimer = 30;
-  g.targetTimer = 60;
+  g.dashCooldown = 150;
+  g.streamTimer = 45;
+  g.targetTimer = 90;
 
   showMessage("GOBLIN KING<br>FINAL PHASE", 2500);
 
-  for(let i = 0; i < 20; i++) spawnGoblin();
+  for(let i = 0; i < 6; i++) spawnGoblin(undefined, undefined, rollType(wave));
   for(let i = 0; i < 6; i++) explode(g.x, g.y, "#a020f0");
 }
 
 /* ---------- Dash: windup (flash + shake, faster than the small goblins) -> quick slide ---------- */
 function beginBossDash(g, dmg, wind){
-  g.dashA = { wind, dmg, n: 5, slide: 0, sx: 0, sy: 0, ex: 0, ey: 0 };
+  wind = Math.max(wind, BOSS_DASH_LOCK + 4);
+  g.dashA = { wind, dmg, n: 8, slide: 0, sx: 0, sy: 0, ex: 0, ey: 0, locked: false };
   g.moveLock = true;
 }
+
+const BOSS_DASH_LOCK = 24;     // the dash path locks this many frames before the slide (sidestep it!)
 
 function runBossDash(g){
   const a = g.dashA;
@@ -49,16 +55,18 @@ function runBossDash(g){
 
   if(a.wind > 0){
     g.windup = true;
-    if(--a.wind === 0){                       // lock the target at the end of the windup
+    if(!a.locked && a.wind <= BOSS_DASH_LOCK){
+      // lock the target: the path is drawn on the ground until the slide starts
       const dx = player.x - g.x;
       const dy = player.y - g.y;
       const d = Math.hypot(dx, dy) || 1;
       a.sx = g.x;
       a.sy = g.y;
-      a.ex = clamp(g.x + dx / d * 250, 0, canvas.width);
-      a.ey = clamp(g.y + dy / d * 250, 0, canvas.height);
-      a.slide = a.n;
+      a.ex = clamp(g.x + dx / d * 260, 0, view.width);
+      a.ey = clamp(g.y + dy / d * 260, 0, view.height);
+      a.locked = true;
     }
+    if(--a.wind === 0) a.slide = a.n;
     return;
   }
 
@@ -66,9 +74,33 @@ function runBossDash(g){
   g.y += (a.ey - a.sy) / a.n;
   trailPuff(g.x, g.y, g.phase === 3 ? "#a020f0" : "orange", 26, 18);
 
-  if(Math.hypot(player.x - g.x, player.y - g.y) < g.r + 30) hurtPlayer(a.dmg);
+  if(!a.hitDone && Math.hypot(player.x - g.x, player.y - g.y) < g.r * 0.85 + player.size / 2){
+    if(hurtPlayer(a.dmg)) a.hitDone = true;       // one hit per slide
+  }
 
   if(--a.slide <= 0) g.dashA = null;
+}
+
+/* The locked dash path, drawn under everything */
+function drawBossDashPaths(){
+  for(const g of goblins){
+    const a = g.dashA;
+    if(!a || !a.locked || a.wind <= 0) continue;
+    const prog = 1 - a.wind / BOSS_DASH_LOCK;
+    const ang = Math.atan2(a.ey - a.sy, a.ex - a.sx);
+    const len = Math.hypot(a.ex - a.sx, a.ey - a.sy);
+    ctx.save();
+    ctx.translate(a.sx, a.sy);
+    ctx.rotate(ang);
+    ctx.fillStyle = "rgba(255,60,30," + (0.12 + 0.25 * prog) + ")";
+    ctx.fillRect(0, -g.r * 0.85, len, g.r * 1.7);
+    ctx.strokeStyle = "rgba(255,90,60,.8)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, -g.r * 0.85, len, g.r * 1.7);
+    ctx.fillStyle = "rgba(255,200,80,.35)";
+    ctx.fillRect(0, -g.r * 0.85, len * prog, g.r * 1.7);
+    ctx.restore();
+  }
 }
 
 function updateBossAttacks(g){
@@ -79,28 +111,28 @@ function updateBossAttacks(g){
   /* ---- Phase 3: constant meteors + chain dashes ---- */
   if(g.phase === 3){
     if(--g.streamTimer <= 0){
-      g.streamTimer = 14;
-      spawnMeteor(Math.random() * canvas.width, Math.random() * canvas.height, 70, 50);
+      g.streamTimer = 26;
+      spawnMeteor(Math.random() * view.width, Math.random() * view.height, 90, kDmg(30));
     }
 
     if(--g.targetTimer <= 0){          // one lands right next to you
-      g.targetTimer = 60;
+      g.targetTimer = 100;
       spawnMeteor(
         player.x + (Math.random() - 0.5) * 120,
         player.y + (Math.random() - 0.5) * 120,
-        60, 50
+        80, kDmg(30)
       );
     }
 
     if(g.chainLeft > 0){
       if(!g.dashA && --g.chainTimer <= 0){
-        beginBossDash(g, 50, 12);       // quick windup, then the slide
+        beginBossDash(g, kDmg(30), 24);       // windup, then the slide
         g.chainLeft--;
-        g.chainTimer = 6;
-        if(g.chainLeft === 0) g.dashCooldown = 150;
+        g.chainTimer = 22;
+        if(g.chainLeft === 0) g.dashCooldown = 280;
       }
     }else if(!g.dashA && --g.dashCooldown <= 0){
-      g.chainLeft = 5;                 // 5 dashes in a row
+      g.chainLeft = 3;                 // 3 dashes in a row
       g.chainTimer = 0;
     }
     return;
@@ -108,16 +140,16 @@ function updateBossAttacks(g){
 
   /* ---- Phase 1 & 2 ---- */
   if(--g.meteorCooldown <= 0){
-    g.meteorCooldown = g.phase === 1 ? 300 : 150;
-    randomMeteors(6, 120, g.phase === 2 ? 75 : 40);
+    g.meteorCooldown = g.phase === 1 ? 420 : 260;
+    randomMeteors(5, 150, kDmg(g.phase === 2 ? 50 : 35));
     if(g.phase === 2){
-      for(let i = 0; i < 5; i++) spawnGoblin();
+      for(let i = 0; i < 2; i++) spawnGoblin(undefined, undefined, rollType(wave));
     }
   }
 
   if(!g.dashA && --g.dashCooldown <= 0){
-    g.dashCooldown = g.phase === 1 ? 300 : 120;
-    beginBossDash(g, 35, 20);
+    g.dashCooldown = g.phase === 1 ? 420 : 240;
+    beginBossDash(g, kDmg(30), 28);
   }
 }
 
@@ -128,6 +160,8 @@ function updateMeteors(){
 
     if(Math.hypot(player.x - m.x, player.y - m.y) < 80) hurtPlayer(m.dmg);
     explode(m.x, m.y, "orange");
+    explode(m.x, m.y, "#ffdd55");
+    shake = Math.min(14, shake + 2);
     meteors.splice(i, 1);
   }
 }

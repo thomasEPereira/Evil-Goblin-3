@@ -2,62 +2,65 @@
 /* ===== Drawing for the Emperor, enemy shots and the pack's strike warning ===== */
 
 function drawEmperor(g){
+  drawShadow(g.x, g.y, g.r);
   const ghost = g.atk && g.atk.name === "slam" && g.atk.t >= 50 && g.atk.t < 75;   // mid-leap
-
-  ctx.save();
-  if(ghost) ctx.globalAlpha = 0.35;
-
   const flash = g.windup && Math.floor(performance.now() / 50) % 2 === 0;
-  if(g.windup) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
 
-  const body = g.phase === 7 ? "hsl(" + (Math.floor(performance.now() / 8) % 360) + ",85%,60%)" : EMP_BODY[g.phase];
-  ctx.shadowColor = g.phase >= 6 ? "#c020ff" : (g.phase === 3 ? "#ffe27a" : "#ffd700");
-  ctx.shadowBlur = g.phase >= 3 ? 45 : 25;
-  ctx.fillStyle = flash ? "orange" : body;
-  ctx.beginPath();
-  ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = "#ffd700";
-  ctx.stroke();
-
-  // crown
-  ctx.fillStyle = "#ffd700";
-  const by = g.y - g.r * 0.88;
-  for(let i = 0; i < 5; i++){
-    const cx = g.x + (i - 2) * g.r * 0.34;
-    const h = (i % 2 === 0) ? g.r * 0.4 : g.r * 0.28;
+  // phase 7 cycles colors: snapped to 24 hues so each one is rendered only once
+  const hue = g.phase === 7 ? (Math.floor(performance.now() / 120) % 24) * 15 : 0;
+  const key = "e|" + g.phase + "|" + hue + "|" + (flash ? 1 : 0) + "|" + g.r;
+  const spr = makeSprite(key, g.r * 2 + 140, (x, y) => {
+    const r = g.r;
+    const body = g.phase === 7 ? "hsl(" + hue + ",85%,60%)" : EMP_BODY[g.phase];
+    ctx.shadowColor = g.phase >= 6 ? "#c020ff" : (g.phase === 3 ? "#ffe27a" : "#ffd700");
+    ctx.shadowBlur = g.phase >= 3 ? 45 : 25;
+    ctx.fillStyle = flash ? "orange" : body;
     ctx.beginPath();
-    ctx.moveTo(cx - g.r * 0.14, by);
-    ctx.lineTo(cx, by - h);
-    ctx.lineTo(cx + g.r * 0.14, by);
-    ctx.closePath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-  }
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#ffd700";
+    ctx.stroke();
 
-  // eyes
-  const s = g.r / 20;
-  ctx.fillStyle = EMP_EYES[g.phase];
-  ctx.fillRect(g.x - 8 * s, g.y - 4 * s, 4 * s, 4 * s);
-  ctx.fillRect(g.x + 4 * s, g.y - 4 * s, 4 * s, 4 * s);
-  ctx.restore();
+    ctx.fillStyle = "#ffd700";                   // crown
+    const by = y - r * 0.88;
+    for(let i = 0; i < 5; i++){
+      const cx = x + (i - 2) * r * 0.34;
+      const h = (i % 2 === 0) ? r * 0.4 : r * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.14, by);
+      ctx.lineTo(cx, by - h);
+      ctx.lineTo(cx + r * 0.14, by);
+      ctx.closePath();
+      ctx.fill();
+    }
 
-  // shield orbs
-  for(let k = 0; k < g.orbCount; k++){
-    emperorOrbPos(g, k, _orb);
-    ctx.save();
+    const s = r / 20;                            // eyes
+    ctx.fillStyle = EMP_EYES[g.phase];
+    ctx.fillRect(x - 8 * s, y - 4 * s, 4 * s, 4 * s);
+    ctx.fillRect(x + 4 * s, y - 4 * s, 4 * s, 4 * s);
+  });
+
+  let ox = 0, oy = 0;
+  if(g.windup){ ox = (Math.random() - 0.5) * 8; oy = (Math.random() - 0.5) * 8; }
+  if(ghost) ctx.globalAlpha = 0.35;
+  stamp(spr, g.x + ox, g.y + oy);
+  ctx.globalAlpha = 1;
+
+  // shield orbs (one pre-rendered glowing orb, stamped)
+  const orb = makeSprite("orb", 80, (x, y) => {
     ctx.shadowColor = "cyan";
     ctx.shadowBlur = 18;
     ctx.fillStyle = "#6ff";
-    ctx.beginPath();
-    ctx.arc(_orb.x, _orb.y, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "white";
-    ctx.beginPath();
-    ctx.arc(_orb.x, _orb.y, 7, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
+  });
+  for(let k = 0; k < g.orbCount; k++){
+    emperorOrbPos(g, k, _orb);
+    stamp(orb, _orb.x, _orb.y);
   }
 }
 
@@ -77,10 +80,10 @@ function drawBossEffects(){
       if(a.t <= a.tele){
         ctx.strokeStyle = "rgba(255,220,80," + (0.35 + 0.35 * Math.sin(a.t * 0.4)) + ")";
         ctx.lineWidth = 3;
-        ctx.setLineDash([14, 10]);
+        // solid (dashed lines are slow to rasterize)
         ctx.beginPath(); ctx.moveTo(boss.x, boss.y); ctx.lineTo(ex, ey); ctx.stroke();
       }else{
-        ctx.setLineDash([]);
+
         ctx.strokeStyle = "rgba(120,255,255,.35)";
         ctx.lineWidth = 56;
         ctx.beginPath(); ctx.moveTo(boss.x, boss.y); ctx.lineTo(ex, ey); ctx.stroke();
@@ -124,6 +127,21 @@ function drawBossEffects(){
 
 function drawEBullets(){
   for(const b of eBullets){
+    if(b.arrow){
+      const a = Math.atan2(b.vy, b.vx);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(a);
+      ctx.strokeStyle = "#8a5a2b";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(4, 0); ctx.stroke();
+      ctx.fillStyle = "#e5e5e5";
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(2, -5); ctx.lineTo(2, 5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ff5b5b";
+      ctx.fillRect(-20, -4, 5, 3); ctx.fillRect(-20, 1, 5, 3);
+      ctx.restore();
+      continue;
+    }
     ctx.fillStyle = "#ff3df0";
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
