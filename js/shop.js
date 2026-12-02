@@ -1,22 +1,11 @@
 "use strict";
 /* ===== Shop =====
-<<<<<<< HEAD:js/shop.js
    Every upgrade has a LIMITED number of levels and a price that grows each purchase
    (price = base * growth^level). Nothing is infinite any more, so your power has a ceiling
    while the goblins keep getting tougher - the late game stays a real fight.
 
    Roughly 26k gold maxes everything; you'll earn far less than that by wave 20,
    so you have to pick a build.
-=======
-   Every upgrade now scales in BOTH price and power:
-     price(level)  - base price of the next purchase (grows linearly with every purchase;
-                     after PRICE_KNEE purchases of an item it also compounds exponentially, see itemCost)
-     eff(level)    - how strong the next purchase is (also grows with every purchase)
-   The shop always shows the effect of the NEXT purchase, so you can see it ramping up.
-
-   Hard caps:  max HP 1000 | armor 40 (each point = -1.75% damage from EVERYTHING, so max -70%)
-               speed 20 | dash speed 44 | sword cooldown 8 frames | dash cooldown 15 frames
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/shop.js
 
    Item fields:
      tag, name(eff,lvl), desc(eff,lvl), eff(lvl) = strength of the NEXT purchase,
@@ -27,7 +16,6 @@
 const geo = (base, growth) => lvl => Math.round(base * Math.pow(growth, lvl));
 const r1 = n => Math.round(n * 10) / 10;
 
-<<<<<<< HEAD:js/shop.js
 const SWORD_MIN_CD = 14;
 const DASH_MIN_CD = 35;
 const GUN_MIN_CD = 10;
@@ -35,16 +23,6 @@ const SPEED_CAP = 6.4;
 const DASH_SPEED_CAP = 30;
 const POTIONS_PER_WAVE = 2;
 const SCROLLS_PER_WAVE = 1;
-=======
-const SWORD_MIN_CD = 8;
-const DASH_MIN_CD = 15;
-const SPEED_CAP = 20;
-
-/* After this many purchases of an item, its price starts compounding by PRICE_GROWTH per extra purchase */
-const PRICE_KNEE = 10;
-const PRICE_GROWTH = 1.15;
-const DASH_SPEED_CAP = 44;
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/shop.js
 
 const shopNote = { text: "", until: 0 };
 function setShopNote(text){
@@ -84,7 +62,6 @@ const shopItems = [
     apply(){ player.sword.tier++; }
   },
   {
-<<<<<<< HEAD:js/shop.js
     tag:"SWORD", level:0, eff:() => 8,
     name: () => "Sharpening Stone (+8% sword damage)",
     desc: () => "Sword damage per swing: " + fmt(swordDamage()) + " → " +
@@ -92,15 +69,6 @@ const shopItems = [
     price: geo(40, 1.35),
     max: 10,
     apply: () => { player.sword.sharpen++; }
-=======
-    tag:"SWORD", level:0,
-    eff: lvl => Math.round(25 * (1 + 0.12 * lvl)),
-    name: e => "Sharpening Stone +" + e + " Sword Damage",
-    desc: () => "Permanent sword damage. Each stone adds more than the last. Price +5g per stone, then exponential after " + PRICE_KNEE + ".",
-    price: lin(25, 0.2),
-    max: null,
-    apply: e => { player.sword.extraDmg += e; }
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/shop.js
   },
   {
     tag:"SWORD", level:0, eff:() => 2,
@@ -306,10 +274,7 @@ function itemMaxed(it){
   return it.max !== null && it.max !== undefined && it.level >= it.max;
 }
 function itemEff(it){ return it.eff(it.level); }
-function itemCost(it){
-  const over = Math.max(0, it.level - PRICE_KNEE);          // purchases past the knee
-  return Math.round(it.price(it.level) * Math.pow(PRICE_GROWTH, over));
-}
+function itemCost(it){ return it.price(it.level); }
 function itemName(it){ return it.name(itemEff(it), it.level); }
 function itemDesc(it){ return it.desc(itemEff(it), it.level); }
 function itemLevelText(it){

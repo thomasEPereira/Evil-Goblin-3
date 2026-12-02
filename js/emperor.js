@@ -32,17 +32,10 @@ function empPhaseHp(level, phase){
   return Math.round(goblinHp(wave) * 18 * (1 + 0.15 * (phase - 1)) * Math.pow(2, level));
 }
 
-<<<<<<< HEAD:js/emperor.js
 /* Boss damage: scales with the wave, +30% per challenge doubling, +6% per phase */
 const EMP_LEVEL_DMG = 0.3;
 function empMult(g){
   return enemyDmgScale(wave) * (1 + EMP_LEVEL_DMG * g.level) * (1 + 0.06 * (g.phase - 1));
-=======
-/* Boss damage: +40% per challenge doubling, +8% per phase */
-const EMP_LEVEL_DMG = 0.4;
-function empMult(g){
-  return (1 + EMP_LEVEL_DMG * g.level) * (1 + 0.08 * (g.phase - 1));
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/emperor.js
 }
 function empDmg(g, base){
   return Math.round(base * empMult(g));

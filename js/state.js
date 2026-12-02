@@ -2,14 +2,10 @@
 /* ===== Shared game state, constants and small helpers ===== */
 
 const canvas = document.getElementById("game");
-<<<<<<< HEAD:js/state.js
 /* "let" so sprites can be pre-rendered by temporarily pointing ctx at an offscreen canvas.
    The canvas is transparent: the static grass ground is the canvas's CSS background, so the
    browser shows it for free instead of us copying a full-screen image every frame. */
 let ctx = canvas.getContext("2d");
-=======
-const ctx = canvas.getContext("2d");
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/state.js
 const msgEl = document.getElementById("message");
 
 /* ===== Render resolution =====

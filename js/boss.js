@@ -16,21 +16,12 @@ function kDmg(base){ return Math.round(base * enemyDmgScale(wave)); }
 
 function startPhase2(g){
   g.phase = 2;
-<<<<<<< HEAD:js/boss.js
   g.speed *= 1.3;
 
   showMessage("GOBLIN KING<br>PHASE 2", 2000);
 
   for(let i = 0; i < 8; i++) spawnGoblin(undefined, undefined, rollType(wave));
   randomMeteors(10, 120, kDmg(50));
-=======
-  g.speed *= 1.4;
-
-  showMessage("GOBLIN KING<br>PHASE 2", 2000);
-
-  for(let i = 0; i < 12; i++) spawnGoblin();
-  randomMeteors(12, 110, 75);
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
 }
 
 function startPhase3(g){
@@ -45,22 +36,14 @@ function startPhase3(g){
 
   showMessage("GOBLIN KING<br>FINAL PHASE", 2500);
 
-<<<<<<< HEAD:js/boss.js
   for(let i = 0; i < 6; i++) spawnGoblin(undefined, undefined, rollType(wave));
-=======
-  for(let i = 0; i < 6; i++) spawnGoblin();
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
   for(let i = 0; i < 6; i++) explode(g.x, g.y, "#a020f0");
 }
 
 /* ---------- Dash: windup (flash + shake, faster than the small goblins) -> quick slide ---------- */
 function beginBossDash(g, dmg, wind){
-<<<<<<< HEAD:js/boss.js
   wind = Math.max(wind, BOSS_DASH_LOCK + 4);
   g.dashA = { wind, dmg, n: 8, slide: 0, sx: 0, sy: 0, ex: 0, ey: 0, locked: false };
-=======
-  g.dashA = { wind, dmg, n: 8, slide: 0, sx: 0, sy: 0, ex: 0, ey: 0 };
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
   g.moveLock = true;
 }
 
@@ -129,11 +112,7 @@ function updateBossAttacks(g){
   if(g.phase === 3){
     if(--g.streamTimer <= 0){
       g.streamTimer = 26;
-<<<<<<< HEAD:js/boss.js
       spawnMeteor(Math.random() * view.width, Math.random() * view.height, 90, kDmg(30));
-=======
-      spawnMeteor(Math.random() * canvas.width, Math.random() * canvas.height, 90, 50);
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
     }
 
     if(--g.targetTimer <= 0){          // one lands right next to you
@@ -141,25 +120,15 @@ function updateBossAttacks(g){
       spawnMeteor(
         player.x + (Math.random() - 0.5) * 120,
         player.y + (Math.random() - 0.5) * 120,
-<<<<<<< HEAD:js/boss.js
         80, kDmg(30)
-=======
-        80, 50
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
       );
     }
 
     if(g.chainLeft > 0){
       if(!g.dashA && --g.chainTimer <= 0){
-<<<<<<< HEAD:js/boss.js
         beginBossDash(g, kDmg(30), 24);       // windup, then the slide
         g.chainLeft--;
         g.chainTimer = 22;
-=======
-        beginBossDash(g, 50, 18);       // windup, then the slide
-        g.chainLeft--;
-        g.chainTimer = 16;
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
         if(g.chainLeft === 0) g.dashCooldown = 280;
       }
     }else if(!g.dashA && --g.dashCooldown <= 0){
@@ -172,25 +141,15 @@ function updateBossAttacks(g){
   /* ---- Phase 1 & 2 ---- */
   if(--g.meteorCooldown <= 0){
     g.meteorCooldown = g.phase === 1 ? 420 : 260;
-<<<<<<< HEAD:js/boss.js
     randomMeteors(5, 150, kDmg(g.phase === 2 ? 50 : 35));
     if(g.phase === 2){
       for(let i = 0; i < 2; i++) spawnGoblin(undefined, undefined, rollType(wave));
-=======
-    randomMeteors(5, 150, g.phase === 2 ? 75 : 40);
-    if(g.phase === 2){
-      for(let i = 0; i < 2; i++) spawnGoblin();
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
     }
   }
 
   if(!g.dashA && --g.dashCooldown <= 0){
     g.dashCooldown = g.phase === 1 ? 420 : 240;
-<<<<<<< HEAD:js/boss.js
     beginBossDash(g, kDmg(30), 28);
-=======
-    beginBossDash(g, 35, 28);
->>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/boss.js
   }
 }
 
