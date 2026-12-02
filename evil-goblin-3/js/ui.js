@@ -36,12 +36,24 @@ function uiText(str, x, y, size, color, align, weight, shadow){
   ctx.font = (weight || "600") + " " + size + "px " + UI_FONT;
   ctx.textAlign = align || "left";
   ctx.textBaseline = "alphabetic";
+<<<<<<< HEAD:js/ui.js
   if(shadow){                                   // offset copy = cheap shadow (shadowBlur is slow)
     ctx.fillStyle = "rgba(0,0,0,.7)";
     ctx.fillText(str, x + 1, y + 2);
   }
   ctx.fillStyle = color;
   ctx.fillText(str, x, y);
+=======
+  if(shadow){
+    ctx.shadowColor = "rgba(0,0,0,.85)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
   ctx.textAlign = "left";
 }
 
@@ -115,6 +127,7 @@ function drawAbility(x, y, w, key, label, frac, color){
   uiText(key, x + w - 10, y + 21, 11, ready ? "#06130c" : "#d5e0d8", "right", "700");
 }
 
+<<<<<<< HEAD:js/ui.js
 /* The HUD is drawn into cached layers that are only re-rendered when what they show changes
    (text is one of the most expensive things to draw on a canvas). */
 function drawHud(){
@@ -145,10 +158,32 @@ function drawHud(){
   if(dashF < 1){ ctx.fillStyle = "#4cc9ff"; ctx.fillRect(lx + 16, ly + 79, (aw - 4) * dashF, 3); }
   if(swordF < 1){ ctx.fillStyle = SWORD_TIERS[s.tier].color; ctx.fillRect(lx + 26 + aw, ly + 79, (aw - 4) * swordF, 3); }
   ctx.globalAlpha = 1;
+=======
+function drawHud(){
+  const p = player, W = canvas.width;
+
+  /* --- left: HP + abilities --- */
+  const lx = 14, ly = 14, lw = 276;
+  uiPanel(lx, ly, lw, 98, 14);
+
+  const frac = clamp(p.hp / p.maxHp, 0, 1);
+  const hpColor = frac > 0.5 ? "#4ade80" : (frac > 0.25 ? "#fbbf24" : "#f87171");
+  uiText("HP", lx + 14, ly + 30, 13, UI_DIM, "left", "800");
+  uiBar(lx + 44, ly + 14, lw - 58, 22, frac, hpColor);
+  uiText(Math.max(0, Math.ceil(p.hp)) + " / " + p.maxHp, lx + 44 + (lw - 58) / 2, ly + 30, 14, "#fff", "center", "800", true);
+
+  const aw = (lw - 38) / 2;
+  const d = p.dash, s = p.sword;
+  drawAbility(lx + 14, ly + 50, aw, "SPACE", "DASH",
+    d.cdTimer > 0 ? 1 - d.cdTimer / d.cooldown : 1, "#4cc9ff");
+  drawAbility(lx + 24 + aw, ly + 50, aw, "CLICK", "SWORD",
+    s.cdTimer > 0 ? 1 - s.cdTimer / s.cooldown : 1, SWORD_TIERS[s.tier].color);
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
 
   /* --- right: wave, gold, enemies --- */
   const rw = 218, rx = W - 14 - rw, ry = 14;
   const rh = challenge ? 128 : 98;
+<<<<<<< HEAD:js/ui.js
   const enemies = goblins.length + spawnQueue.length;
   const rightKey = wave + "|" + enemies + "|" + Math.floor(p.gold) + "|" + challenge + "|" + emperorKills;
   cachedLayer("hudR", rightKey, rx - 3, ry - 3, rw + 6, rh + 6, () => {
@@ -170,6 +205,28 @@ function drawHud(){
   });
 
   cachedLayer("hints", (emperorKills > 0 && !challenge) + "", 0, view.height - 44, W, 32, drawHints);
+=======
+  uiPanel(rx, ry, rw, rh, 14);
+
+  uiText("WAVE", rx + 16, ry + 26, 12, UI_DIM, "left", "800");
+  uiText(String(wave), rx + 16, ry + 58, 32, "#fff", "left", "800");
+  uiText(goblins.length + " goblins", rx + rw - 16, ry + 26, 13, "#c9d6cc", "right", "700");
+
+  uiCoin(rx + 24, ry + 80, 9);
+  uiText(fmt(p.gold), rx + 40, ry + 87, 21, UI_GOLD, "left", "800");
+
+  if(challenge){
+    rr(rx + 12, ry + 98, rw - 24, 22, 8);
+    ctx.fillStyle = "rgba(170,90,255,.35)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(200,140,255,.8)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    uiText("EMPEROR\u00B2  next \u00D7" + Math.pow(2, emperorKills), rx + rw / 2, ry + 114, 12, "#ecd9ff", "center", "800");
+  }
+
+  drawHints();
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
 }
 
 function drawHints(){
@@ -185,7 +242,11 @@ function drawHints(){
   }
   total -= 20;
 
+<<<<<<< HEAD:js/ui.js
   const w = total + 28, x = (view.width - w) / 2, y = view.height - 40;
+=======
+  const w = total + 28, x = (canvas.width - w) / 2, y = canvas.height - 40;
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
   rr(x, y, w, 26, 13);
   ctx.fillStyle = "rgba(11,17,13,.7)";
   ctx.fill();
@@ -205,11 +266,15 @@ function drawHints(){
   }
 }
 
+<<<<<<< HEAD:js/ui.js
 let vignetteCanvas = null;
+=======
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
 function drawVignette(){
   const frac = player.hp / player.maxHp;
   if(frac >= 0.3 || gameOver) return;
   const a = (0.3 - frac) / 0.3 * 0.45 + 0.06 * Math.sin(performance.now() / 140);
+<<<<<<< HEAD:js/ui.js
   if(!vignetteCanvas || vignetteCanvas.width !== canvas.width || vignetteCanvas.height !== canvas.height){
     // rendered once per screen size; each frame is just a copy with a pulsing alpha
     const W = canvas.width, H = canvas.height;
@@ -238,18 +303,31 @@ function drawWaveBreak(){
     uiText("Next wave in " + secs + "...", x + 16, y + 26, 15, "#fff", "left", "800");
     uiText("B = shop", x + w - 16, y + 26, 13, UI_GOLD, "right", "800");
   });
+=======
+  const W = canvas.width, H = canvas.height;
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+  g.addColorStop(0, "rgba(180,0,0,0)");
+  g.addColorStop(1, "rgba(180,0,0," + clamp(a, 0, 0.6) + ")");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
 }
 
 /* ---------- boss bar ---------- */
 function drawBossBar(){
   const boss = goblins.find(g => g.boss);
   if(!boss) return;
+<<<<<<< HEAD:js/ui.js
   const key = boss.title + "|" + boss.phase + "|" + Math.ceil(Math.max(0, boss.hp)) + "|" + boss.maxHp;
   cachedLayer("boss", key, 0, 10, view.width, 76, () => drawBossBarNow(boss));
 }
 
 function drawBossBarNow(boss){
   const W = view.width;
+=======
+
+  const W = canvas.width;
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
   const w = clamp(W - 660, 280, 560), x = (W - w) / 2, y = 46, h = 18;
   const emp = boss.kind === "emperor";
 
@@ -286,12 +364,19 @@ function drawBossBarNow(boss){
 
 /* ---------- shop ---------- */
 function drawShop(){
+<<<<<<< HEAD:js/ui.js
   refreshStock();
+=======
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
   const L = shopLayout();
   clampShopScroll();
 
   ctx.fillStyle = "rgba(0,0,0,.55)";
+<<<<<<< HEAD:js/ui.js
   ctx.fillRect(0, 0, view.width, view.height);
+=======
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
   uiPanel(L.x, L.y, L.w, L.h, 18);
 
   uiText("GOBLIN SHOP", L.x + 28, L.y + 52, 30, "#fff", "left", "800");
@@ -333,6 +418,7 @@ function drawShop(){
     uiText(itemName(it), L.x + 94, y - 1, 16, nameColor, "left", sel ? "800" : "600");
 
     // level + price
+<<<<<<< HEAD:js/ui.js
     if(!it.stock && it.max > 1 && it.max <= 10){       // level pips
       const pw = 7, pg = 3, total = it.max * (pw + pg) - pg;
       const px0 = rowRight - 96 - total;
@@ -345,6 +431,10 @@ function drawShop(){
       const lv = itemLevelText(it);
       if(lv) uiText(lv, rowRight - 96, y - 1, 13, "#7f9186", "right", "700");
     }
+=======
+    const lv = itemLevelText(it);
+    if(lv) uiText(lv, rowRight - 96, y - 1, 13, "#7f9186", "right", "700");
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
     if(maxed) uiText("MAXED", rowRight, y - 1, 15, "#6d7a71", "right", "800");
     else uiText(fmt(cost) + "g", rowRight, y - 1, 16, afford ? "#7ee787" : "#ff8b8b", "right", "800");
   }
@@ -375,7 +465,11 @@ function drawShop(){
   if(performance.now() < shopNote.until){
     uiText(shopNote.text, L.x + 30, L.y + L.h - 38, 15, shopNote.text === "Bought!" ? "#7ee787" : "#ff8b8b", "left", "800");
   }
+<<<<<<< HEAD:js/ui.js
   uiText("CLICK or ENTER buy     WHEEL / UP / DOWN select     ESC or B close     Tab stats",
+=======
+  uiText("UP / DOWN select     ENTER buy     ESC or B close     Tab stats",
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
     L.x + L.w / 2, L.y + L.h - 16, 13, UI_DIM, "center", "600");
 }
 
@@ -404,7 +498,11 @@ function statsCard(x, y, w, title, accent, rows){
 
 function drawStatsMenu(){
   const p = player, s = p.sword, d = p.dash;
+<<<<<<< HEAD:js/ui.js
   const W = view.width, H = view.height;
+=======
+  const W = canvas.width, H = canvas.height;
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
   const cw = 252, gap = 12;
   const DW = cw * 3 + gap * 2 + 48;
   const tier = SWORD_TIERS[s.tier];
@@ -412,7 +510,11 @@ function drawStatsMenu(){
   const col1 = [
     ["SURVIVAL", "#5be37d", [
       ["Max HP", p.maxHp + " / " + MAX_HP_CAP],
+<<<<<<< HEAD:js/ui.js
       ["Armor", p.armor + " / " + ARMOR_CAP + "  (-" + Math.round(armorReduction(p.armor) * 100) + "%)"],
+=======
+      ["Armor", p.armor + " / " + ARMOR_CAP + "  (-" + r1(p.armor * ARMOR_REDUCTION * 100) + "%)"],
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
       ["Regeneration", r1(p.regen * 60) + " HP/s"],
       ["Move speed", r1(p.speed) + " / " + SPEED_CAP]
     ]],
@@ -423,7 +525,10 @@ function drawStatsMenu(){
     ]],
     ["GUN", UI_GOLD, [
       ["Damage", p.damage],
+<<<<<<< HEAD:js/ui.js
       ["Shots / sec", r1(60 / p.gunCd)],
+=======
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
       ["Projectiles", p.multishot],
       ["Pierce", p.pierce]
     ]]
@@ -431,6 +536,7 @@ function drawStatsMenu(){
   const col2 = [
     ["SWORD", tier.color, [
       ["Weapon", tier.name, tier.color],
+<<<<<<< HEAD:js/ui.js
       ["Damage per swing", fmt(swordDamage() * (s.whirlwind ? WHIRL_DMG : 1))],
       ["Reach", Math.round(swordRange()) + " px"],
       ["Swings per second", r1(60 / s.cooldown)],
@@ -438,6 +544,15 @@ function drawStatsMenu(){
       ["Swing arc", s.whirlwind ? "360\u00B0" : Math.round(SWORD_ARC * 180 / Math.PI) + "\u00B0"],
       ["Lifesteal", s.lifesteal + " HP / kill"],
       ["Sharpened", "+" + (s.sharpen * 8) + "%"]
+=======
+      ["Damage per swing", fmt(swordDamage())],
+      ["Reach", Math.round(swordRange()) + " px"],
+      ["Swings per second", r1(60 / s.cooldown)],
+      ["Sword DPS", fmt(swordDamage() * 60 / s.cooldown)],
+      ["Swing arc", s.whirlwind ? "360\u00B0" : Math.round(SWORD_ARC * 180 / Math.PI) + "\u00B0"],
+      ["Lifesteal", r1(s.lifesteal) + " HP / hit"],
+      ["Damage bonus", "\u00D7" + r1(s.dmgMult)]
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
     ]],
     ["ECONOMY", UI_GOLD, [
       ["Gold bonus", "\u00D7" + r1(p.goldMult)],
@@ -449,20 +564,32 @@ function drawStatsMenu(){
   const col3 = [
     ["RUN", "#c58cff", [
       ["Wave", wave],
+<<<<<<< HEAD:js/ui.js
       ["Goblins left", goblins.length + spawnQueue.length],
+=======
+      ["Goblins left", goblins.length],
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
       ["Emperor kills", emperorKills],
       ["Emperor\u00B2", challenge ? "ACTIVE (next \u00D7" + Math.pow(2, emperorKills) + ")" : (emperorKills > 0 ? "press G" : "locked")]
     ]],
     ["CONTROLS", "#ff8a4c", [
       ["Sword", "Left click"],
+<<<<<<< HEAD:js/ui.js
       ["Shoot", "Right click (hold)"],
+=======
+      ["Shoot", "Right click"],
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
       ["Dash", "Space"],
       ["Move", "W A S D"],
       ["Shop", "B"],
       ["Stats", "Tab / I"],
       ["Pause", "P"],
+<<<<<<< HEAD:js/ui.js
       ["Challenge", "G"],
       ["Graphics quality", "Q"]
+=======
+      ["Challenge", "G"]
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
     ]]
   ];
 
@@ -493,7 +620,13 @@ function drawStatsMenu(){
 /* ---------- pause ---------- */
 function drawPauseScreen(){
   ctx.fillStyle = "rgba(0,0,0,.6)";
+<<<<<<< HEAD:js/ui.js
   ctx.fillRect(0, 0, view.width, view.height);
   uiText("PAUSED", view.width / 2, view.height / 2, 64, "#fff", "center", "800", true);
   uiText("Press P to resume", view.width / 2, view.height / 2 + 40, 20, UI_DIM, "center", "600");
+=======
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  uiText("PAUSED", canvas.width / 2, canvas.height / 2, 64, "#fff", "center", "800", true);
+  uiText("Press P to resume", canvas.width / 2, canvas.height / 2 + 40, 20, UI_DIM, "center", "600");
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/ui.js
 }

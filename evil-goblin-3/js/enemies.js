@@ -85,7 +85,11 @@ function spawnKing(){
     y: -100,
     hp: maxHp,
     maxHp,
+<<<<<<< HEAD:js/enemies.js
     speed: 1.8 + w * 0.06,
+=======
+    speed: 3 + wave * 0.15,
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/enemies.js
     r: 90,
     boss: true,
     kind: "king",
@@ -122,8 +126,12 @@ function spawnWave(){
 
   if(wave % 5 === 0){
     spawnKing();
+<<<<<<< HEAD:js/enemies.js
     for(let i = 0; i < 6; i++) spawnQueue.push(rollType(wave));      // small escort
     showMessage("WAVE " + wave + "<br><span style='font-size:28px'>The Goblin King approaches</span>", 2000);
+=======
+    for(let i = 0; i < 6; i++) spawnGoblin();      // small escort
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/enemies.js
     return;
   }
 
@@ -367,6 +375,21 @@ function updateGoblins(){
       moveSquadGoblin(g);
     }
 
+<<<<<<< HEAD:js/enemies.js
     contactDamage(g);
+=======
+    const d = Math.hypot(player.x - g.x, player.y - g.y);
+    if(d < g.r + player.size){
+      const em = g.kind === "emperor" ? empMult(g) : 1;    // Emperor^2 hits harder on contact too
+      const damage = 0.25 * em;                  // armor is applied inside hurtPlayer()
+
+      if(wave === 1){
+        hurtPlayer(damage);
+      }else{
+        hurtPlayer(damage * 4);
+        if(Math.random() < 0.01) hurtPlayer(20 * em);
+      }
+    }
+>>>>>>> 0fa71e55d3256c3d1f6272f7f4b402a6cfdac884:evil-goblin-3/js/enemies.js
   }
 }
